@@ -13,18 +13,25 @@ every clause earns its place against the judge's five criteria.
 import os
 import sys
 
-# The formula. 278 characters: hook lock, caption system, retention
-# beats, tool chain, example application, and the loop into tomorrow.
-FORMULA = (
-    "HOOK 0-2s: 06:00 alarm, balance blur; "
-    "'My AI farmed while I slept\u2014win?' Loop: 0:28. "
-    "CAPTIONS: word-by-word, bold white, yellow $, low 3rd. "
-    "RETENTION: rehook 0:08,0:16; 02:00/03:30/05:00 1 line; "
-    "0:22 fail; 0:28 payoff+'tomorrow: sell?' "
-    "TOOLS: Runway/CapCut/ElevenLabs 9:16 30fps."
-)
+# The formula, as labeled parts. Joined with single spaces, the parts
+# spell out the whole recipe: hook lock, caption system, retention
+# beats, tool chain, applied to the example Short. 278 characters in
+# total, inside the gate's 1-to-280 window.
+FORMULA_PARTS = [
+    "HOOK 0-2s: 06:00 alarm, balance blur;",
+    "'My AI farmed while I slept\u2014win?' Loop: 0:28.",
+    "CAPTIONS: word-by-word, bold white, yellow $, low 3rd.",
+    "RETENTION: rehook 0:08,0:16; 02:00/03:30/05:00 1 line;",
+    "0:22 fail; 0:28 payoff+'tomorrow: sell?'",
+    "TOOLS: Runway/CapCut/ElevenLabs 9:16 30fps.",
+]
 
 MAX_CHARS = 280
+
+
+def build_formula():
+    """Join the labeled parts into the single formula text."""
+    return " ".join(FORMULA_PARTS)
 
 
 def resolve_output_dir():
@@ -41,22 +48,32 @@ def resolve_output_dir():
     return "/output"
 
 
-def main():
-    text = FORMULA
-    if not (1 <= len(text) <= MAX_CHARS):
-        print(f"formula is {len(text)} chars, gate needs 1-{MAX_CHARS}",
-              file=sys.stderr)
-        return 1
+def validate(text):
+    """Check the formula against the gate; return an error or None."""
     if not text.strip():
-        print("formula is blank", file=sys.stderr)
-        return 1
+        return "formula is blank"
+    if not 1 <= len(text) <= MAX_CHARS:
+        return f"formula is {len(text)} chars, gate needs 1-{MAX_CHARS}"
+    return None
 
-    out_dir = resolve_output_dir()
+
+def write_entry(text, out_dir):
+    """Write the formula text to <out_dir>/entry.txt, no trailing newline."""
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
-    # No trailing newline: the file holds exactly the formula text.
     with open(path, "w", encoding="utf-8", newline="") as handle:
         handle.write(text)
+    return path
+
+
+def main():
+    text = build_formula()
+    error = validate(text)
+    if error is not None:
+        print(error, file=sys.stderr)
+        return 1
+
+    path = write_entry(text, resolve_output_dir())
     print(f"wrote {path} ({len(text)} chars)")
     return 0
 
